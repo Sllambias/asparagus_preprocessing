@@ -166,13 +166,18 @@ def match_numeric_subject_ids(demo_subjects: set, processed_subjects: set) -> se
     }
 
 
+# Leading subject/session IDs, which can contain modality names by chance (e.g. "T2OBNAVRAB_t1w-raw-sag"):
+# BIDS sub-/ses- entities, Yale (PT035) patient IDs and MR-RATE (PT072) study UIDs.
+_ID_PREFIX = re.compile(r"^(sub-[A-Za-z0-9]+_(ses-[A-Za-z0-9]+_)?|YG_[A-Z0-9]{12}_|[A-Z0-9]+_(?=[a-z0-9]+-[a-z]+-))")
+
+
 def detect_modality_info(filename: str, custom_patterns: dict = None) -> Tuple[str, str]:
     """Detect modality suffix and folder from filename."""
     patterns = DEFAULT_MODALITY_PATTERNS.copy()
     if custom_patterns:
         patterns.update(custom_patterns)
 
-    filename_lower = filename.lower()
+    filename_lower = _ID_PREFIX.sub("", filename).lower()
     for pattern, info in patterns.items():
         if pattern in filename_lower:
             return info["suffix"], info["folder"]

@@ -343,6 +343,7 @@ def create_mri_info_dataframe(
     hardcoded_metadata: dict = None,
     source_dir: str = None,
     target_dir: str = None,
+    modality_patterns: dict = None,
 ) -> pd.DataFrame:
     """Create MRI info dataframe with metadata from JSON files or hardcoded metadata."""
     mri_info_rows = []
@@ -361,7 +362,7 @@ def create_mri_info_dataframe(
             modality_groups = defaultdict(list)
             for file_path in file_paths:
                 original_filename = os.path.basename(file_path)
-                _, modality = detect_modality_info(original_filename)
+                _, modality = detect_modality_info(original_filename, modality_patterns)
                 modality_groups[modality].append((file_path, original_filename))
 
             # Process each modality group
@@ -383,7 +384,7 @@ def create_mri_info_dataframe(
                         continue
 
                     # Get suffix
-                    suffix, _ = detect_modality_info(original_filename)
+                    suffix, _ = detect_modality_info(original_filename, modality_patterns)
 
                     # Handle special cases
                     base_lower = base.lower()
@@ -622,6 +623,7 @@ def extract_demographics(
             hardcoded_metadata,
             source_dir,
             target_dir,
+            modality_patterns,
         )
 
         return expanded_df, display_df, mri_info_df
