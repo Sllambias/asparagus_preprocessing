@@ -146,6 +146,8 @@ DEFAULT_MODALITY_PATTERNS = {
     "m0scan": {"suffix": "m0scan", "folder": "perf"},
     "basil_att": {"suffix": "basil_att", "folder": "perf"},
     # Anatomical sequences
+    # Must precede "t1c", e.g. "t1csmp2rage"
+    "mp2rage": {"suffix": "MP2RAGE", "folder": "anat"},
     "t1ce": {"suffix": "T1c", "folder": "anat"},
     "t1c": {"suffix": "T1c", "folder": "anat"},
     "gad": {"suffix": "T1c", "folder": "anat"},
@@ -161,7 +163,6 @@ DEFAULT_MODALITY_PATTERNS = {
     "t2_flair": {"suffix": "FLAIR", "folder": "anat"},
     "t2flair": {"suffix": "FLAIR", "folder": "anat"},
     "t2-flair": {"suffix": "FLAIR", "folder": "anat"},
-    "mp2rage": {"suffix": "MP2RAGE", "folder": "anat"},
     "mprage": {"suffix": "T1w", "folder": "anat"},
     "bravo": {"suffix": "T1w", "folder": "anat"},
     "fspgr": {"suffix": "T1w", "folder": "anat"},
@@ -222,3 +223,7 @@ DEFAULT_MODALITY_PATTERNS = {
     "tof": {"suffix": "angio", "folder": "anat"},
     "ute": {"suffix": "UTE", "folder": "anat"},
 }
+
+# Labels allowed for a filename ending in _T1w or _T2w, as they are a more specific form of that suffix
+# (e.g. "acq-MP2RAGE_T1w"). Any other label is replaced by the suffix (e.g. "acq-FLAIR_T1w" is a T1w).
+BIDS_SUFFIX_VARIANTS = {"T1w": ("T1w", "T1c", "MP2RAGE"), "T2w": ("T2w", "T2starw", "FLAIR")}

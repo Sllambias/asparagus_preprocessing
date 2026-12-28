@@ -4,6 +4,7 @@ import os
 import pandas as pd
 import re
 from .config import (
+    BIDS_SUFFIX_VARIANTS,
     DEFAULT_COLUMN_MAP,
     DEFAULT_MODALITY_PATTERNS,
     DEFAULT_MRI_METADATA_FIELDS,
@@ -182,6 +183,7 @@ def detect_modality_info(
 
     If the IDs are given they are ignored, as they can contain modality names by chance (e.g. "T2OBNAVRAB_t1w-raw-sag").
     The full filename is only used if nothing is detected without them.
+    A final _T1w or _T2w has priority over the detected label, unless that is a more specific form of it.
     """
     patterns = DEFAULT_MODALITY_PATTERNS.copy()
     if custom_patterns:
@@ -194,6 +196,9 @@ def detect_modality_info(
     for candidate in candidates:
         for pattern, info in patterns.items():
             if pattern in candidate.lower():
+                bids_suffix = re.search(r"_(T1w|T2w)\.", filename)
+                if bids_suffix and info["suffix"] not in BIDS_SUFFIX_VARIANTS[bids_suffix.group(1)]:
+                    return bids_suffix.group(1), "anat"
                 return info["suffix"], info["folder"]
 
     return "scan", "undefined"
