@@ -166,21 +166,35 @@ def match_numeric_subject_ids(demo_subjects: set, processed_subjects: set) -> se
     }
 
 
-# Leading subject/session IDs, which can contain modality names by chance (e.g. "T2OBNAVRAB_t1w-raw-sag"):
-# BIDS sub-/ses- entities, Yale (PT035) patient IDs and MR-RATE (PT072) study UIDs.
-_ID_PREFIX = re.compile(r"^(sub-[A-Za-z0-9]+_(ses-[A-Za-z0-9]+_)?|YG_[A-Z0-9]{12}_|[A-Z0-9]+_(?=[a-z0-9]+-[a-z]+-))")
+def strip_ids(filename: str, subject_id: str, session_id: str) -> str:
+    """Remove the subject and session IDs from a filename, matching them only as whole tokens."""
+    for prefix, id_ in (("sub-", subject_id), ("ses-", session_id)):
+        id_ = re.escape(str(id_).removeprefix(prefix))
+        filename = re.sub(rf"(?<![A-Za-z0-9])({prefix})?{id_}(?![A-Za-z0-9])", "", filename, count=1, flags=re.IGNORECASE)
+    return filename
 
 
-def detect_modality_info(filename: str, custom_patterns: dict = None) -> Tuple[str, str]:
-    """Detect modality suffix and folder from filename."""
+def detect_modality_info(
+    filename: str, custom_patterns: dict = None, subject_id: str = None, session_id: str = None
+) -> Tuple[str, str]:
+    """
+    Detect modality suffix and folder from filename.
+
+    If the IDs are given they are ignored, as they can contain modality names by chance (e.g. "T2OBNAVRAB_t1w-raw-sag").
+    The full filename is only used if nothing is detected without them.
+    """
     patterns = DEFAULT_MODALITY_PATTERNS.copy()
     if custom_patterns:
         patterns.update(custom_patterns)
 
-    filename_lower = _ID_PREFIX.sub("", filename).lower()
-    for pattern, info in patterns.items():
-        if pattern in filename_lower:
-            return info["suffix"], info["folder"]
+    candidates = [filename]
+    if subject_id and session_id:
+        candidates.insert(0, strip_ids(filename, subject_id, session_id))
+
+    for candidate in candidates:
+        for pattern, info in patterns.items():
+            if pattern in candidate.lower():
+                return info["suffix"], info["folder"]
 
     return "scan", "undefined"
 
