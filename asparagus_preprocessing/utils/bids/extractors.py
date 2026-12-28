@@ -4,6 +4,7 @@ import os
 import pandas as pd
 import re
 from .config import (
+    BIDS_SUFFIX_VARIANTS,
     DEFAULT_COLUMN_MAP,
     DEFAULT_MODALITY_PATTERNS,
     DEFAULT_MRI_METADATA_FIELDS,
@@ -166,16 +167,39 @@ def match_numeric_subject_ids(demo_subjects: set, processed_subjects: set) -> se
     }
 
 
-def detect_modality_info(filename: str, custom_patterns: dict = None) -> Tuple[str, str]:
-    """Detect modality suffix and folder from filename."""
+def strip_ids(filename: str, subject_id: str, session_id: str) -> str:
+    """Remove the subject and session IDs from a filename, matching them only as whole tokens."""
+    for prefix, id_ in (("sub-", subject_id), ("ses-", session_id)):
+        id_ = re.escape(str(id_).removeprefix(prefix))
+        filename = re.sub(rf"(?<![A-Za-z0-9])({prefix})?{id_}(?![A-Za-z0-9])", "", filename, count=1, flags=re.IGNORECASE)
+    return filename
+
+
+def detect_modality_info(
+    filename: str, custom_patterns: dict = None, subject_id: str = None, session_id: str = None
+) -> Tuple[str, str]:
+    """
+    Detect modality suffix and folder from filename.
+
+    If the IDs are given they are ignored, as they can contain modality names by chance (e.g. "T2OBNAVRAB_t1w-raw-sag").
+    The full filename is only used if nothing is detected without them.
+    A final _T1w or _T2w has priority over the detected label, unless that is a more specific form of it.
+    """
     patterns = DEFAULT_MODALITY_PATTERNS.copy()
     if custom_patterns:
         patterns.update(custom_patterns)
 
-    filename_lower = filename.lower()
-    for pattern, info in patterns.items():
-        if pattern in filename_lower:
-            return info["suffix"], info["folder"]
+    candidates = [filename]
+    if subject_id and session_id:
+        candidates.insert(0, strip_ids(filename, subject_id, session_id))
+
+    for candidate in candidates:
+        for pattern, info in patterns.items():
+            if pattern in candidate.lower():
+                bids_suffix = re.search(r"_(T1w|T2w)\.", filename)
+                if bids_suffix and info["suffix"] not in BIDS_SUFFIX_VARIANTS[bids_suffix.group(1)]:
+                    return bids_suffix.group(1), "anat"
+                return info["suffix"], info["folder"]
 
     return "scan", "undefined"
 

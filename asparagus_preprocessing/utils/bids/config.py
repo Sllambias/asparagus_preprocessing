@@ -146,6 +146,8 @@ DEFAULT_MODALITY_PATTERNS = {
     "m0scan": {"suffix": "m0scan", "folder": "perf"},
     "basil_att": {"suffix": "basil_att", "folder": "perf"},
     # Anatomical sequences
+    # Must precede "t1c", e.g. "t1csmp2rage"
+    "mp2rage": {"suffix": "MP2RAGE", "folder": "anat"},
     "t1ce": {"suffix": "T1c", "folder": "anat"},
     "t1c": {"suffix": "T1c", "folder": "anat"},
     "gad": {"suffix": "T1c", "folder": "anat"},
@@ -161,7 +163,6 @@ DEFAULT_MODALITY_PATTERNS = {
     "t2_flair": {"suffix": "FLAIR", "folder": "anat"},
     "t2flair": {"suffix": "FLAIR", "folder": "anat"},
     "t2-flair": {"suffix": "FLAIR", "folder": "anat"},
-    "mp2rage": {"suffix": "MP2RAGE", "folder": "anat"},
     "mprage": {"suffix": "T1w", "folder": "anat"},
     "bravo": {"suffix": "T1w", "folder": "anat"},
     "fspgr": {"suffix": "T1w", "folder": "anat"},
@@ -170,6 +171,13 @@ DEFAULT_MODALITY_PATTERNS = {
     "mpr": {"suffix": "T1w", "folder": "anat"},
     "mp-rage": {"suffix": "T1w", "folder": "anat"},
     "flash": {"suffix": "FLASH", "folder": "anat"},
+    # Must precede "t2", which is a substring of all of them
+    "t2starmap": {"suffix": "T2starmap", "folder": "anat"},
+    "t2star": {"suffix": "T2starw", "folder": "anat"},
+    "t2*": {"suffix": "T2starw", "folder": "anat"},
+    "t2map": {"suffix": "T2map", "folder": "anat"},
+    "t2_map": {"suffix": "T2map", "folder": "anat"},
+    "t2relaxometry": {"suffix": "T2map", "folder": "anat"},
     "t2": {"suffix": "T2w", "folder": "anat"},
     "t2w": {"suffix": "T2w", "folder": "anat"},
     "pd": {"suffix": "PDw", "folder": "anat"},
@@ -179,16 +187,10 @@ DEFAULT_MODALITY_PATTERNS = {
     "t1_map": {"suffix": "T1map", "folder": "anat"},
     "mtr": {"suffix": "MTRmap", "folder": "anat"},
     "t1relaxometry": {"suffix": "T1map", "folder": "anat"},
-    "t2map": {"suffix": "T2map", "folder": "anat"},
-    "t2_map": {"suffix": "T2map", "folder": "anat"},
-    "t2relaxometry": {"suffix": "T2map", "folder": "anat"},
     "r1map": {"suffix": "R1map", "folder": "anat"},
     "r2map": {"suffix": "R2map", "folder": "anat"},
     "r2star": {"suffix": "R2starmap", "folder": "anat"},
     "r2starmap": {"suffix": "R2starmap", "folder": "anat"},
-    "t2starmap": {"suffix": "T2starmap", "folder": "anat"},
-    "t2star": {"suffix": "T2starw", "folder": "anat"},
-    "t2*": {"suffix": "T2starw", "folder": "anat"},
     "t2s": {"suffix": "T2starw", "folder": "anat"},
     "gre": {"suffix": "gre", "folder": "anat"},
     "swi": {"suffix": "swi", "folder": "anat"},
@@ -221,3 +223,7 @@ DEFAULT_MODALITY_PATTERNS = {
     "tof": {"suffix": "angio", "folder": "anat"},
     "ute": {"suffix": "UTE", "folder": "anat"},
 }
+
+# Labels allowed for a filename ending in _T1w or _T2w, as they are a more specific form of that suffix
+# (e.g. "acq-MP2RAGE_T1w"). Any other label is replaced by the suffix (e.g. "acq-FLAIR_T1w" is a T1w).
+BIDS_SUFFIX_VARIANTS = {"T1w": ("T1w", "T1c", "MP2RAGE"), "T2w": ("T2w", "T2starw", "FLAIR")}

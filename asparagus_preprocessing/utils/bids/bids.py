@@ -343,6 +343,7 @@ def create_mri_info_dataframe(
     hardcoded_metadata: dict = None,
     source_dir: str = None,
     target_dir: str = None,
+    modality_patterns: dict = None,
 ) -> pd.DataFrame:
     """Create MRI info dataframe with metadata from JSON files or hardcoded metadata."""
     mri_info_rows = []
@@ -361,7 +362,9 @@ def create_mri_info_dataframe(
             modality_groups = defaultdict(list)
             for file_path in file_paths:
                 original_filename = os.path.basename(file_path)
-                _, modality = detect_modality_info(original_filename)
+                _, modality = detect_modality_info(
+                    original_filename, modality_patterns, original_subject_id, original_session_id
+                )
                 modality_groups[modality].append((file_path, original_filename))
 
             # Process each modality group
@@ -383,7 +386,9 @@ def create_mri_info_dataframe(
                         continue
 
                     # Get suffix
-                    suffix, _ = detect_modality_info(original_filename)
+                    suffix, _ = detect_modality_info(
+                        original_filename, modality_patterns, original_subject_id, original_session_id
+                    )
 
                     # Handle special cases
                     base_lower = base.lower()
@@ -622,6 +627,7 @@ def extract_demographics(
             hardcoded_metadata,
             source_dir,
             target_dir,
+            modality_patterns,
         )
 
         return expanded_df, display_df, mri_info_df
@@ -656,6 +662,7 @@ def rename_files_with_mapping(
                 file_lookup[filepath.strip()] = {
                     "new_participant_id": row["participant_id"],
                     "new_session_id": row["session_id"],
+                    "original_ids": (row["original_participant_id"], row["original_session_id"]),
                 }
 
     # Collect all files using os.walk
@@ -705,10 +712,10 @@ def rename_files_with_mapping(
         new_subject_id = mapping["new_participant_id"]
         new_session_id = mapping["new_session_id"]
 
-        _, modality = detect_modality_info(file, modality_patterns)
+        suffix, modality = detect_modality_info(file, modality_patterns, *mapping["original_ids"])
 
         key = (new_subject_id, new_session_id, modality)
-        subject_session_modality_files[key].append((temp_path, old_path, file))
+        subject_session_modality_files[key].append((temp_path, old_path, file, suffix))
 
     # STEP 3: Organize files with BIDS-compliant run numbers
     files_organized = 0
@@ -722,7 +729,7 @@ def rename_files_with_mapping(
 
         # Group by suffix+extension
         suffix_groups = defaultdict(list)
-        for temp_path, old_path, file in file_list:
+        for temp_path, old_path, file, suffix in file_list:
             ext = None
             base = None
             for extension, length in EXTENSION_LENGTHS.items():
@@ -733,8 +740,6 @@ def rename_files_with_mapping(
 
             if ext is None:
                 continue
-
-            suffix, _ = detect_modality_info(file, modality_patterns)
 
             base_lower = base.lower()
             bval_match = re.search(r"bval[_-]?(\d+)", base_lower)
